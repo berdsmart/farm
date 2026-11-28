@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор рентабельности фермерского хозяйства</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background-color: #f4f6ef;
+    background-image:
+      linear-gradient(rgba(244, 246, 239, .88), rgba(244, 246, 239, .92)),
+      url('bg.png');
+    background-size: cover;
+    background-position: center 20%;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    color: #22301f;
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 20px 14px 48px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 600px; margin: 0 auto; }
+  .brand {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 400;
+    color: #2c4a1e;
+    letter-spacing: .02em;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-size: 1.1rem;
+    font-weight: 400;
+    text-align: center;
+    color: #5a6f52;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: .82rem;
+    color: #7a8a72;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e3e8dc;
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(60, 80, 40, .06);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .card h2 {
+    font-size: .78rem;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #fff;
+    background: linear-gradient(90deg, #4a7c3a, #5d9250);
+    padding: 9px 14px;
+    margin: 0;
+  }
+  .card-body { padding: 12px 14px 14px; }
+  label {
+    display: block;
+    font-size: .83rem;
+    font-weight: 400;
+    color: #3d5233;
+    margin: 10px 0 4px;
+  }
+  .field-row { display: flex; gap: 10px; }
+  .field-row > div { flex: 1; min-width: 0; }
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: .95rem;
+    font-family: inherit;
+    border: 1.5px solid #d8e0d0;
+    border-radius: 10px;
+    background: #fbfdf8;
+    color: #22301f;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: #5d9250;
+    box-shadow: 0 0 0 3px rgba(93, 146, 80, .15);
+  }
+  input.invalid { border-color: #c0392b; background: #fdf3f2; }
+  .hint { font-size: .74rem; color: #8a9a80; margin-top: 4px; }
+  .unit { font-weight: 500; color: #93a488; font-size: .78rem; }
+  .hidden { display: none !important; }
+  button.calc {
+    width: 100%;
+    padding: 14px;
+    font-size: 1rem;
+    font-weight: 400;
+    font-family: inherit;
+    color: #fff;
+    background: #4a7c3a;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-top: 6px;
+    box-shadow: 0 3px 12px rgba(62, 124, 67, .3);
+    transition: transform .1s, box-shadow .15s;
+  }
+  button.calc:hover { box-shadow: 0 4px 16px rgba(62, 124, 67, .4); }
+  button.calc:active { transform: translateY(1px); }
+  .error-msg {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: #fdecea;
+    color: #b02a1e;
+    border: 1px solid #f0b8b0;
+    border-radius: 10px;
+    font-size: .85rem;
+    font-weight: 400;
+  }
+  .error-msg.visible { display: block; }
+  .results { display: none; margin-top: 16px; }
+  .results.visible { display: block; }
+  .verdict {
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    font-size: 1.05rem;
+    font-weight: 400;
+    text-align: center;
+    border: 1.5px solid transparent;
+  }
+  .verdict.red    { background: #fdecea; color: #b02a1e; border-color: #f0b8b0; }
+  .verdict.yellow { background: #fdf6e3; color: #8a6d1a; border-color: #ecd9a0; }
+  .verdict.green  { background: #e9f6ea; color: #1e6b2a; border-color: #a9d9ae; }
+  .metric {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 6px;
+    border-bottom: 1px solid #eef2ea;
+    font-size: .92rem;
+  }
+  .metric .val { font-weight: 400; text-align: right; }
+  .metric.total { font-size: 1rem; border-bottom: none; padding-top: 12px; }
+  .breakdown { margin-top: 10px; font-size: .8rem; color: #7a8a72; }
+  .breakdown div { display: flex; justify-content: space-between; padding: 3px 6px; }
+  .animal-note {
+    margin-top: 12px;
+    background: #f4f8ef;
+    border: 1px solid #dde6d2;
+    border-left: 4px solid #5d9250;
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: .83rem;
+    line-height: 1.5;
+    color: #3d5233;
+  }
+  .animal-note strong { font-weight: 400; color: #2c4a1e; }
+  .footer {
+    text-align: center;
+    font-size: .8rem;
+    color: #8a9a80;
+    margin-top: 24px;
+  }
+  @media (max-width: 480px) {
+    body { padding: 12px 10px 40px; font-size: 15px; }
+    .wrap { max-width: 100%; }
+    .brand { font-size: 1.4rem; }
+    h1 { font-size: 1rem; }
+    .subtitle { font-size: .78rem; margin-bottom: 14px; }
+    .card { border-radius: 12px; margin-bottom: 10px; }
+    .card-body { padding: 10px 12px 12px; }
+    .field-row { flex-direction: column; gap: 0; }
+    input, select { font-size: 16px; padding: 12px; }
+    label { font-size: .85rem; margin: 10px 0 4px; }
+    button.calc { padding: 15px; font-size: 1.05rem; }
+    .metric { font-size: .95rem; padding: 10px 4px; }
+    .verdict { font-size: 1rem; padding: 12px; }
+  }
+  @media (max-width: 360px) {
+    h1 { font-size: .95rem; }
+    .brand { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">БердСмарт</div>
+  <h1>Калькулятор рентабельности фермерского хозяйства</h1>
+  <div class="subtitle">Расчёт затрат, дохода и прибыли по вашему поголовью</div>
+
+  <div class="card">
+    <h2>1. Животное</h2>
+    <div class="card-body">
+      <label for="animal">Вид животного</label>
+      <select id="animal">
+        <option value="cow">Корова (молочная)</option>
+        <option value="goat">Коза (молочная)</option>
+        <option value="sheep">Овца (мясная/шерстная)</option>
+        <option value="pig">Свинья (мясная)</option>
+        <option value="chicken_egg">Курица (яичная / несушка)</option>
+        <option value="chicken_broiler">Курица (бройлер / мясная)</option>
+        <option value="turkey">Индюк (мясной)</option>
+        <option value="goose">Гусь (мясной)</option>
+        <option value="duck">Утка (мясная)</option>
+        <option value="quail">Перепел (яичный)</option>
+        <option value="rabbit">Кролик (мясной)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Поголовье и период</h2>
+    <div class="card-body">
+      <div class="field-row">
+        <div>
+          <label for="heads">Количество голов <span class="unit">(шт.)</span></label>
+          <input type="text" inputmode="decimal" id="heads" placeholder="10">
+        </div>
+        <div>
+          <label for="period">Период расчета</label>
+          <select id="period">
+            <option value="month">Месяц</option>
+            <option value="year">Год</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Затраты</h2>
+    <div class="card-body">
+
+      <div id="f_feed">
+        <label>Корм (зерно / комбикорм)</label>
+        <div class="field-row">
+          <div>
+            <label for="feedKg">Расход на 1 голову в день <span class="unit">(кг)</span></label>
+            <input type="text" inputmode="decimal" id="feedKg" placeholder="2">
+          </div>
+          <div>
+            <label for="feedPrice">Цена за 1 кг <span class="unit">(руб.)</span></label>
+            <input type="text" inputmode="decimal" id="feedPrice" placeholder="30">
+          </div>
+        </div>
+      </div>
+
+      <div id="f_hay">
+        <label>Сено / трава / солома</label>
+        <div class="field-row">
+          <div>
+            <label for="hayKg">Расход на 1 голову в день <span class="unit">(кг)</span></label>
+            <input type="text" inputmode="decimal" id="hayKg" placeholder="3">
+          </div>
+          <div>
+            <label for="hayPrice">Цена за 1 кг <span class="unit">(руб.)</span></label>
+            <input type="text" inputmode="decimal" id="hayPrice" placeholder="8">
+          </div>
+        </div>
+      </div>
+
+      <div id="f_elec">
+        <label>Электричество</label>
+        <div class="field-row">
+          <div>
+            <label for="elecKwh">Потребление в месяц на всё поголовье <span class="unit">(кВт·ч)</span></label>
+            <input type="text" inputmode="decimal" id="elecKwh" placeholder="200">
+          </div>
+          <div>
+            <label for="elecTariff">Тариф за 1 кВт·ч <span class="unit">(руб.)</span></label>
+            <input type="text" inputmode="decimal" id="elecTariff" placeholder="5">
+          </div>
+        </div>
+      </div>
+
+      <div id="f_vet">
+        <label for="vetCost">Ветеринария и лекарства <span class="unit">(руб./мес на поголовье)</span></label>
+        <input type="text" inputmode="decimal" id="vetCost" placeholder="500">
+      </div>
+
+      <div id="f_rent">
+        <label for="rentCost">Аренда / коммуналка / прочие постоянные <span class="unit">(руб./мес)</span></label>
+        <input type="text" inputmode="decimal" id="rentCost" placeholder="1000">
+      </div>
+
+      <div id="f_labor">
+        <label>Трудозатраты <span class="unit">(опционально)</span></label>
+        <div class="field-row">
+          <div>
+            <label for="hourRate">Стоимость часа <span class="unit">(руб./час)</span></label>
+            <input type="text" inputmode="decimal" id="hourRate" placeholder="200">
+          </div>
+          <div>
+            <label for="hoursWeek">Часов в неделю на уход</label>
+            <input type="text" inputmode="decimal" id="hoursWeek" placeholder="10">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. Доход</h2>
+    <div class="card-body">
+      <div id="incomeFields"></div>
+    </div>
+  </div>
+
+  <button class="calc" id="calcBtn">Рассчитать</button>
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="results" id="results">
+    <div class="verdict" id="verdict"></div>
+    <div class="metric"><span>Выручка за период</span><span class="val" id="rRevenue"></span></div>
+    <div class="metric"><span>Затраты за период</span><span class="val" id="rCost"></span></div>
+    <div class="metric total"><span>Чистая прибыль</span><span class="val" id="rProfit"></span></div>
+    <div class="metric"><span>Рентабельность (ROI)</span><span class="val" id="rRoi"></span></div>
+    <div class="metric"><span>Прибыль на 1 голову</span><span class="val" id="rPerHead"></span></div>
+    <div class="breakdown" id="breakdown"></div>
+    <div class="animal-note" id="animalNote"></div>
+  </div>
+
+  <div class="footer">Самозанятый Бережнов Г.Е</div>
+</div>
+
+<script>
+// ===== Конфигурация животных =====
+const ANIMALS = {
+  cow: {
+    name: "Корова (молочная)", type: "milk",
+    slaughterCoeff: 0.5,
+    fields: ["feed","hay","elec","vet","rent","labor","milk"],
+    note: "<strong>Корова:</strong> Стабильный доход круглый год, но высокие стартовые вложения и затраты на корм зимой. Рентабельность зависит от качества кормовой базы."
+  },
+  goat: {
+    name: "Коза (молочная)", type: "milk",
+    slaughterCoeff: 0.55,
+    fields: ["feed","hay","elec","vet","rent","labor","milk"],
+    note: "<strong>Козы:</strong> Молоко дороже коровьего, но объёмы меньше. Идеально для нишевого сыроварения. Рентабельность сильно зависит от качества корма зимой."
+  },
+  sheep: {
+    name: "Овца (мясная/шерстная)", type: "meat",
+    slaughterCoeff: 0.5,
+    fields: ["feed","hay","elec","vet","rent","labor","meat"],
+    note: "<strong>Овца:</strong> Неприхотлива, может пастись на бедных пастбищах. Доход двойной: мясо + шерсть. Выгодна при наличии собственных пастбищ."
+  },
+  pig: {
+    name: "Свинья (мясная)", type: "meat",
+    slaughterCoeff: 0.75,
+    fields: ["feed","hay","elec","vet","rent","labor","meat"],
+    note: "<strong>Свинья:</strong> Быстрый набор веса, высокий выход мяса (~75%). Требовательна к условиям содержания и качеству корма."
+  },
+  chicken_egg: {
+    name: "Курица (яичная / несушка)", type: "egg",
+    slaughterCoeff: 0.65,
+    fields: ["feed","hay","elec","vet","rent","labor","egg"],
+    note: "<strong>Курица яичная:</strong> Стабильный ежедневный доход, быстрый оборот. Требует постоянного контроля корма и условий содержания."
+  },
+  chicken_broiler: {
+    name: "Курица (бройлер / мясная)", type: "meat",
+    slaughterCoeff: 0.65,
+    fields: ["feed","elec","vet","rent","labor","meat"],
+    note: "<strong>Бройлер:</strong> Самый быстрый оборот (до 2,5 кг за 40 дней). Чувствительны к температуре и вентиляции. Сено не требуется — только комбикорм."
+  },
+  turkey: {
+    name: "Индюк (мясной)", type: "meat",
+    slaughterCoeff: 0.65,
+    fields: ["feed","hay","elec","vet","rent","labor","meat"],
+    note: "<strong>Индейки:</strong> Требовательны к условиям (сквозняки губительны), высокие риски падежа молодняка. Нужен запас прочности в бюджете."
+  },
+  goose: {
+    name: "Гусь (мясной)", type: "meat",
+    slaughterCoeff: 0.65,
+    fields: ["feed","hay","elec","vet","rent","labor","meat"],
+    note: "<strong>Гуси:</strong> Могут пастись — снижение затрат на корм до 40–50%. Высокая маржинальность при выпасном содержании."
+  },
+  duck: {
+    name: "Утка (мясная)", type: "meat",
+    slaughterCoeff: 0.65,
+    fields: ["feed","hay","elec","vet","rent","labor","meat"],
+    note: "<strong>Утки:</strong> Быстрый набор веса, неприхотливы к воде и корму. Хорошо растут у водоёмов, снижая затраты на корм."
+  },
+  quail: {
+    name: "Перепел (яичный)", type: "egg",
+    slaughterCoeff: 0.65,
+    fields: ["feed","elec","vet","rent","labor","egg"],
+    note: "<strong>Перепела:</strong> Высокая скорость оборота, низкие затраты на содержание, но нужен точный учёт падежа. Часто выгоднее кур из-за плотности посадки."
+  },
+  rabbit: {
+    name: "Кролик (мясной)", type: "meat",
+    slaughterCoeff: 0.5,
+    fields: ["feed","hay","elec","vet","rent","labor","meat"],
+    note: "<strong>Кролики:</strong> Быстрое размножение (эффект снежного кома), но высокий риск эпидемий. Эффективны при наличии бесплатной зелени/силоса."
+  }
+};
+
+// Шаблоны полей дохода
+const INCOME_TEMPLATES = {
+  milk: `
+    <div class="field-row">
+      <div>
+        <label for="milkYield">Надой на 1 голову в сутки <span class="unit">(л)</span></label>
+        <input type="text" inputmode="decimal" id="milkYield" placeholder="20">
+      </div>
+      <div>
+        <label for="milkPrice">Цена за 1 литр <span class="unit">(руб.)</span></label>
+        <input type="text" inputmode="decimal" id="milkPrice" placeholder="50">
+      </div>
+    </div>
+    <div class="hint">Учитывается средний надой за весь срок лактации.</div>`,
+  egg: `
+    <div class="field-row">
+      <div>
+        <label for="eggYield">Яйценоскость на 1 голову в сутки <span class="unit">(шт.)</span></label>
+        <input type="text" inputmode="decimal" id="eggYield" placeholder="0.8">
+      </div>
+      <div>
+        <label for="eggPrice">Цена за 1 яйцо <span class="unit">(руб.)</span></label>
+        <input type="text" inputmode="decimal" id="eggPrice" placeholder="8">
+      </div>
+    </div>
+    <div class="hint">Для курицы-несушки ~0.8–1 шт/день, для перепела ~0.8 шт/день.</div>`,
+  meat: `
+    <div class="field-row">
+      <div>
+        <label for="slaughterWeight">Вес забоя 1 головы <span class="unit">(кг живого веса)</span></label>
+        <input type="text" inputmode="decimal" id="slaughterWeight" placeholder="2">
+      </div>
+      <div>
+        <label for="growthMonths">Срок выращивания до забоя <span class="unit">(мес.)</span></label>
+        <input type="text" inputmode="decimal" id="growthMonths" placeholder="2">
+      </div>
+    </div>
+    <div class="field-row">
+      <div>
+        <label for="slaughterCoeff">Коэффициент убоя (выход мяса) <span class="unit">(%)</span></label>
+        <input type="text" inputmode="decimal" id="slaughterCoeff" placeholder="65">
+      </div>
+      <div>
+        <label for="meatPrice">Цена за 1 кг разделанного мяса <span class="unit">(руб.)</span></label>
+        <input type="text" inputmode="decimal" id="meatPrice" placeholder="300">
+      </div>
+    </div>
+    <div class="hint">Ориентиры: птица ~65%, свинья ~75%, КРС ~50%. Цена — за кг чистого мяса, не живого веса.</div>`
+};
+
+// ===== DOM =====
+const animalSelect = document.getElementById('animal');
+const periodSelect = document.getElementById('period');
+const incomeFields = document.getElementById('incomeFields');
+const calcBtn = document.getElementById('calcBtn');
+const errorMsg = document.getElementById('errorMsg');
+const results = document.getElementById('results');
+const verdict = document.getElementById('verdict');
+const rRevenue = document.getElementById('rRevenue');
+const rCost = document.getElementById('rCost');
+const rProfit = document.getElementById('rProfit');
+const rRoi = document.getElementById('rRoi');
+const rPerHead = document.getElementById('rPerHead');
+const breakdown = document.getElementById('breakdown');
+const animalNote = document.getElementById('animalNote');
+
+const FIELD_IDS = ['heads','feedKg','feedPrice','hayKg','hayPrice','elecKwh','elecTariff','vetCost','rentCost','hourRate','hoursWeek','milkYield','milkPrice','eggYield','eggPrice','slaughterWeight','growthMonths','slaughterCoeff','meatPrice'];
+
+function updateAnimalUI() {
+  const cfg = ANIMALS[animalSelect.value];
+  const blockMap = { feed:'f_feed', hay:'f_hay', elec:'f_elec', vet:'f_vet', rent:'f_rent', labor:'f_labor' };
+  Object.entries(blockMap).forEach(([key, id]) => {
+    document.getElementById(id).classList.toggle('hidden', !cfg.fields.includes(key));
+  });
+  incomeFields.innerHTML = INCOME_TEMPLATES[cfg.type];
+  const coeffInput = document.getElementById('slaughterCoeff');
+  if (coeffInput) coeffInput.value = Math.round(cfg.slaughterCoeff * 100);
+  results.classList.remove('visible');
+  errorMsg.classList.remove('visible');
+}
+
+function parseNum(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  const raw = el.value.trim().replace(',', '.');
+  if (raw === '') return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function fmt(n) {
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(n) + ' руб.';
+}
+
+function calculateFarmProfit() {
+  errorMsg.classList.remove('visible');
+  const cfg = ANIMALS[animalSelect.value];
+  const isYear = periodSelect.value === 'year';
+  const periodDays = isYear ? 365 : 30;
+  const monthsInPeriod = isYear ? 12 : 1;
+  const weeksInPeriod = isYear ? 52 : 4.33;
+
+  const vals = {};
+  let invalid = false;
+  FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const n = parseNum(id);
+    if (isNaN(n) || n < 0) {
+      el.classList.add('invalid');
+      invalid = true;
+    } else {
+      el.classList.remove('invalid');
+      vals[id] = n;
+    }
+  });
+  if (invalid) {
+    errorMsg.textContent = 'Проверьте выделенные поля: допустимы только неотрицательные числа.';
+    errorMsg.classList.add('visible');
+    return;
+  }
+
+  const heads = vals.heads || 0;
+  if (heads <= 0) {
+    errorMsg.textContent = 'Укажите количество голов больше 0.';
+    errorMsg.classList.add('visible');
+    return;
+  }
+
+  // ===== А. ЗАТРАТЫ =====
+  const feedCost = heads * (vals.feedKg || 0) * (vals.feedPrice || 0) * periodDays;
+  const hayCost = heads * (vals.hayKg || 0) * (vals.hayPrice || 0) * periodDays;
+  const elecCost = (vals.elecKwh || 0) * (vals.elecTariff || 0) * monthsInPeriod;
+  const vetCost = (vals.vetCost || 0) * monthsInPeriod;
+  const rentCost = (vals.rentCost || 0) * monthsInPeriod;
+  const laborCost = (vals.hourRate || 0) * (vals.hoursWeek || 0) * weeksInPeriod;
+  const totalCost = feedCost + hayCost + elecCost + vetCost + rentCost + laborCost;
+
+  // ===== Б. ДОХОД =====
+  let revenue = 0;
+  let revDetail = '';
+
+  if (cfg.type === 'milk') {
+    revenue = heads * (vals.milkYield || 0) * (vals.milkPrice || 0) * periodDays;
+    revDetail = `${heads} гол. × ${vals.milkYield || 0} л × ${vals.milkPrice || 0} руб. × ${periodDays} дн.`;
+  } else if (cfg.type === 'egg') {
+    revenue = heads * (vals.eggYield || 0) * (vals.eggPrice || 0) * periodDays;
+    revDetail = `${heads} гол. × ${vals.eggYield || 0} шт × ${vals.eggPrice || 0} руб. × ${periodDays} дн.`;
+  } else { // meat
+    const cycleMonths = vals.growthMonths || 0;
+    if (cycleMonths <= 0) {
+      errorMsg.textContent = 'Укажите срок выращивания до забоя больше 0.';
+      errorMsg.classList.add('visible');
+      return;
+    }
+    const coeff = (vals.slaughterCoeff || 0) / 100;
+    const soldPerMonth = heads / cycleMonths;
+    const cleanMeatPerMonth = soldPerMonth * (vals.slaughterWeight || 0) * coeff;
+    revenue = cleanMeatPerMonth * (vals.meatPrice || 0) * monthsInPeriod;
+    revDetail = `${heads} гол. / ${cycleMonths} мес. × ${vals.slaughterWeight || 0} кг × ${Math.round(coeff*100)}% × ${vals.meatPrice || 0} руб.`;
+  }
+
+  // ===== В. РЕЗУЛЬТАТ =====
+  const profit = revenue - totalCost;
+  let roi;
+  if (totalCost === 0) {
+    roi = profit > 0 ? Infinity : (profit === 0 ? 0 : -Infinity);
+  } else {
+    roi = (profit / totalCost) * 100;
+  }
+  const profitPerHead = profit / heads;
+
+  rRevenue.textContent = fmt(revenue);
+  rCost.textContent = fmt(totalCost);
+  rProfit.textContent = fmt(profit);
+  rPerHead.textContent = fmt(profitPerHead);
+
+  if (roi === Infinity) {
+    rRoi.textContent = '∞ (затраты = 0)';
+    verdict.className = 'verdict green';
+    verdict.textContent = 'Выгодно!';
+  } else if (roi === -Infinity) {
+    rRoi.textContent = '-∞';
+    verdict.className = 'verdict red';
+    verdict.textContent = 'Убыточно';
+  } else {
+    rRoi.textContent = roi.toFixed(1) + ' %';
+    if (roi < 10) {
+      verdict.className = 'verdict red';
+      verdict.textContent = profit < 0 ? 'Убыточно' : 'Низкая рентабельность';
+    } else if (roi <= 30) {
+      verdict.className = 'verdict yellow';
+      verdict.textContent = 'Средняя рентабельность';
+    } else {
+      verdict.className = 'verdict green';
+      verdict.textContent = 'Выгодно!';
+    }
+  }
+
+  const rows = [
+    ['Корм', feedCost], ['Сено/трава', hayCost], ['Электричество', elecCost],
+    ['Ветеринария', vetCost], ['Аренда/прочее', rentCost], ['Трудозатраты', laborCost]
+  ].filter(r => r[1] > 0);
+  breakdown.innerHTML = rows.map(r => `<div><span>${r[0]}</span><span>${fmt(r[1])}</span></div>`).join('') +
+    `<div style="margin-top:4px"><span>Доход: ${revDetail}</span></div>`;
+
+  animalNote.innerHTML = cfg.note;
+  results.classList.add('visible');
+}
+
+animalSelect.addEventListener('change', updateAnimalUI);
+periodSelect.addEventListener('change', () => results.classList.remove('visible'));
+calcBtn.addEventListener('click', calculateFarmProfit);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') calculateFarmProfit();
+});
+document.addEventListener('input', e => {
+  if (e.target.classList) e.target.classList.remove('invalid');
+});
+
+updateAnimalUI();
+</script>
+</body>
+</html>
